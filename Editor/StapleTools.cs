@@ -14,6 +14,8 @@ namespace Staple
     {
         public const bool AddRigidbodyToColliders = true;
 
+        private static readonly Dictionary<Mesh, string> builtinMeshLookup = new();
+
         public static string GetAssetPath(Object o)
         {
             if(o == null)
@@ -26,6 +28,38 @@ namespace Staple
 
         public static string GetStapleAssetPath(Object o)
         {
+            if(o is Mesh m)
+            {
+                foreach(var pair in builtinMeshLookup)
+                {
+                    if(pair.Key == null)
+                    {
+                        builtinMeshLookup.Clear();
+
+                        break;
+                    }
+                }
+
+                if(builtinMeshLookup.Count == 0)
+                {
+                    foreach(var value in System.Enum.GetValues(typeof(PrimitiveType)))
+                    {
+                        var p = (PrimitiveType)value;
+
+                        var temp = GameObject.CreatePrimitive(p);
+
+                        builtinMeshLookup.Add(temp.GetComponent<MeshFilter>().sharedMesh, $"Internal/{p}");
+
+                        Object.DestroyImmediate(temp);
+                    }
+                }
+
+                if(builtinMeshLookup.TryGetValue(m, out var builtin))
+                {
+                    return builtin;
+                }
+            }
+
             var path = GetAssetPath(o);
 
             if(string.IsNullOrEmpty(path))
@@ -367,6 +401,17 @@ namespace Staple
                                 });
 
                                 outComponent.data.Add("color", light.color.HexValue());
+
+                                outComponent.data.Add("intensity", light.intensity);
+
+                                switch(light.type)
+                                {
+                                    case LightType.Point:
+
+                                        outComponent.data.Add("range", light.range);
+
+                                        break;
+                                }
 
                                 outObject.components.Add(outComponent);
                             }
